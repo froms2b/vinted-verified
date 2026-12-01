@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag like v1.7.0 to build the extension zip and publish it as a GitHub release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the manifest version
+        run: |
+          manifest_version=$(jq -r .version manifest.json)
+          if [ "v$manifest_version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match manifest version $manifest_version" >&2
+            exit 1
+          fi
+
+      - name: Build zip
+        run: zip -r vinted-verified.zip manifest.json main.js bridge.js popup.html popup.js icons
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 == "## " v { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ### Install
+          Download **vinted-verified.zip** below, then in Firefox open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
+          EOF
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" vinted-verified.zip \
+            --title "Vinted Verified $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --latest

@@ -24,7 +24,9 @@ A Firefox extension that hides (or greys out) Vinted listings from sellers with 
 
 Requires Firefox 128 or later.
 
-**Temporary (for testing):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select `manifest.json`. Firefox removes it again when it restarts.
+**[⬇ Download the latest version](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified.zip)** (always points to the newest release).
+
+**Temporary (for testing):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the downloaded zip (or `manifest.json` from a clone of this repo). Firefox removes it again when it restarts.
 
 **Permanent:** zip the files and submit them as an **unlisted** add-on on [addons.mozilla.org](https://addons.mozilla.org/developers/). It's signed automatically for your own use, and you get back an `.xpi` to install.
 
@@ -39,3 +41,11 @@ If nothing gets filtered, check `about:addons` → the extension → **Permissio
 | `bridge.js` | Passes settings between extension storage and `main.js` |
 | `popup.html`, `popup.js` | Toolbar popup with all settings |
 | `icons/` | Extension icon in 16, 32, 48, 96 and 128 px |
+| `.github/workflows/release.yml` | Builds the zip and publishes a GitHub release when a `v*` tag is pushed |
+
+## Releasing a new version
+
+1. Bump `version` in `manifest.json` and add a section for it to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v1.8.0 && git push origin main v1.8.0`.
+
+The release workflow checks that the tag matches the manifest version, builds `vinted-verified.zip`, and publishes it with that version's changelog as release notes.
