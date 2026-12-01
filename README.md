@@ -41,11 +41,11 @@ If nothing gets filtered, check `about:addons` → the extension → **Permissio
 | `bridge.js` | Passes settings between extension storage and `main.js` |
 | `popup.html`, `popup.js` | Toolbar popup with all settings |
 | `icons/` | Extension icon in 16, 32, 48, 96 and 128 px |
-| `.github/workflows/release.yml` | Builds the zip and publishes a GitHub release when a `v*` tag is pushed |
+| `.github/workflows/release.yml` | Builds the zip and publishes a GitHub release for each new version |
 
 ## Releasing a new version
 
 1. Bump `version` in `manifest.json` and add a section for it to `CHANGELOG.md`.
-2. Commit, then tag and push: `git tag v1.8.0 && git push origin main v1.8.0`.
+2. Commit and push to `main`.
 
-The release workflow checks that the tag matches the manifest version, builds `vinted-verified.zip`, and publishes it with that version's changelog as release notes.
+If that version has no release yet, the release workflow creates the `v1.8.0` tag, builds `vinted-verified.zip`, and publishes it with that version's changelog as release notes. Pushing a `v*` tag yourself works too, as long as it matches the manifest version.

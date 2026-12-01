@@ -1,10 +1,13 @@
 name: Release
 
-# Push a tag like v1.7.0 to build the extension zip and publish it as a GitHub release.
+# Publishes vinted-verified.zip as a GitHub release for the version in manifest.json.
+# Runs when that version has no release yet, after a push to main, or when a v* tag is pushed.
+# It can also be started by hand from the Actions tab.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,21 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the tag matches the manifest version
+      - name: Read version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          manifest_version=$(jq -r .version manifest.json)
-          if [ "v$manifest_version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME doesn't match manifest version $manifest_version" >&2
+          version=$(jq -r .version manifest.json)
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match manifest version $version" >&2
             exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build zip
+        if: steps.version.outputs.skip != 'true'
         run: zip -r vinted-verified.zip manifest.json main.js bridge.js popup.html popup.js icons
 
       - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.skip != 'true'
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '
+          awk -v v="${{ steps.version.outputs.version }}" '
             $0 == "## " v { found = 1; next }
             found && /^## / { exit }
             found { print }
@@ -41,10 +55,12 @@ jobs:
           EOF
 
       - name: Publish release
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" vinted-verified.zip \
-            --title "Vinted Verified $GITHUB_REF_NAME" \
+          gh release create "${{ steps.version.outputs.tag }}" vinted-verified.zip \
+            --target "$GITHUB_SHA" \
+            --title "Vinted Verified ${{ steps.version.outputs.tag }}" \
             --notes-file notes.md \
             --latest
