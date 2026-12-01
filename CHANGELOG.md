@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+- Fixed: listings could stay faded forever when their seller couldn't be found or the lookup failed. Only listings whose check is actually on its way are faded now.
+- Fixed: a seller lookup that failed (e.g. a deleted account) was retried on every scan, which could trigger Vinted's rate limit. Failed lookups now wait 10 minutes.
+- The Rating menu shows a status line: how many listings are checked, waiting or unknown, and when Vinted is slowing lookups down.
+- The rating badge moved to the top-right corner, so it no longer covers Vinted's own labels.
+
 ## 1.7.0
 - Added an extension icon (toolbar, add-ons manager).
 

@@ -17,6 +17,9 @@
   const itemToUser = new Map(); // itemId -> userId
   const userInfo = new Map();   // userId -> { stars, count, ts }
   const pendingUsers = new Set();
+  const failedUsers = new Map(); // userId -> time after which we may try again
+  const FAIL_RETRY_MS = 10 * 60 * 1000;
+  const stats = { checked: 0, waiting: 0, unknown: 0, failed: 0 };
   const pendingItems = new Set();
   const queue = new Set();      // userIds waiting for a lookup
   const cardTop = new Map();    // userId -> distance of its nearest card from the viewport
@@ -197,8 +200,12 @@
         const j = await r.json();
         storeUser(j.user || j);
         onSuccess();
+      } else {
+        // e.g. 404 for a deleted account: don't retry on every scan.
+        failedUsers.set(userId, Date.now() + FAIL_RETRY_MS);
       }
     } catch (_) {
+      failedUsers.set(userId, Date.now() + FAIL_RETRY_MS);
     } finally {
       if (!queue.has(userId)) pendingUsers.delete(userId);
       scheduleScan();
@@ -207,6 +214,7 @@
 
   function fetchUser(userId) {
     if (userInfo.has(userId) || pendingUsers.has(userId)) return;
+    if ((failedUsers.get(userId) || 0) > Date.now()) return;
     pendingUsers.add(userId);
     queue.add(userId);
     pump();
@@ -249,7 +257,7 @@
     .vrf-dim { opacity: .25 !important; filter: grayscale(1) !important; }
     .vrf-pending { opacity: .15 !important; transition: opacity .2s; }
     .vrf-dim:hover { opacity: .8 !important; }
-    .vrf-badge { position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 6px;
+    .vrf-badge { position: absolute; top: 6px; right: 6px; z-index: 5; padding: 2px 6px;
       border-radius: 10px; font: 600 11px/1.4 system-ui, sans-serif; color: #fff;
       background: rgba(0,0,0,.7); pointer-events: none; }
     .vrf-badge.vrf-good { background: rgba(0,119,106,.85); }
@@ -276,11 +284,11 @@
     return "good";
   }
 
-  function applyCard(card, info) {
+  function applyCard(card, info, waiting = false) {
     const v = settingsReady && settings.enabled ? verdict(info) : null;
     card.classList.toggle("vrf-hidden", v === "bad" && settings.mode === "hide");
     card.classList.toggle("vrf-dim", v === "bad" && settings.mode === "dim");
-    card.classList.toggle("vrf-pending", settingsReady && settings.enabled && settings.fadeUnchecked && !info);
+    card.classList.toggle("vrf-pending", settingsReady && settings.enabled && settings.fadeUnchecked && !info && waiting);
 
     let badge = card.querySelector(":scope > .vrf-badge");
     if (!settings.enabled || !settings.showBadge || !info) {
@@ -306,6 +314,8 @@
     const lookAhead = window.innerHeight * 3;
     cardTop.clear();
     const seen = new Set();
+    stats.checked = stats.waiting = stats.unknown = stats.failed = 0;
+    const now = Date.now();
     for (const a of document.querySelectorAll('a[href*="/items/"]')) {
       const m = a.getAttribute("href").match(/\/items\/(\d+)/);
       if (!m) continue;
@@ -322,18 +332,27 @@
 
       const userId = itemToUser.get(itemId);
       if (!userId) {
-        applyCard(card, null);
+        // We can't tell who sells this one, so don't keep it faded.
+        stats.unknown++;
+        applyCard(card, null, false);
         continue;
       }
       const info = userInfo.get(userId);
+      if (info) stats.checked++;
+      else if ((failedUsers.get(userId) || 0) > now) {
+        stats.failed++;
+        applyCard(card, null, false);
+        continue;
+      } else stats.waiting++;
       if (!info) {
         const top = card.getBoundingClientRect().top;
         const prev = cardTop.get(userId);
         if (prev === undefined || Math.abs(top) < Math.abs(prev)) cardTop.set(userId, top);
         if (settings.enabled && top < lookAhead) fetchUser(userId);
       }
-      applyCard(card, info);
+      applyCard(card, info, !info);
     }
+    renderStatus();
   }
 
   let scanTimer = null;
@@ -346,12 +365,18 @@
   // ---------- "Rating" filter chip in Vinted's own filter bar ----------
   const LANG = (document.documentElement.lang || navigator.language || "en").slice(0, 2).toLowerCase();
   const STR = {
-    nl: { chip: "Beoordeling", stars: "Minimum sterren", reviews: "Minimum aantal beoordelingen", all: "Alle", none: "geen reviews" },
-    fr: { chip: "Évaluation", stars: "Étoiles minimum", reviews: "Nombre d'évaluations minimum", all: "Toutes", none: "aucune évaluation" },
-    es: { chip: "Valoración", stars: "Estrellas mínimas", reviews: "Número mínimo de valoraciones", all: "Todas", none: "sin valoraciones" },
-    de: { chip: "Bewertung", stars: "Mindestens Sterne", reviews: "Mindestanzahl Bewertungen", all: "Alle", none: "keine Bewertungen" },
-    en: { chip: "Rating", stars: "Minimum stars", reviews: "Minimum number of reviews", all: "All", none: "no reviews" },
-  }[LANG] || { chip: "Rating", stars: "Minimum stars", reviews: "Minimum number of reviews", all: "All", none: "no reviews" };
+    nl: { chip: "Beoordeling", stars: "Minimum sterren", reviews: "Minimum aantal beoordelingen", all: "Alle", none: "geen reviews",
+      status: (c, w, u, f) => `${c} gecontroleerd · ${w} wachtend · ${u + f} onbekend`, paused: (n) => `Vinted remt af, opnieuw over ${n} s` },
+    fr: { chip: "Évaluation", stars: "Étoiles minimum", reviews: "Nombre d'évaluations minimum", all: "Toutes", none: "aucune évaluation",
+      status: (c, w, u, f) => `${c} vérifiés · ${w} en attente · ${u + f} inconnus`, paused: (n) => `Vinted ralentit, nouvel essai dans ${n} s` },
+    es: { chip: "Valoración", stars: "Estrellas mínimas", reviews: "Número mínimo de valoraciones", all: "Todas", none: "sin valoraciones",
+      status: (c, w, u, f) => `${c} comprobados · ${w} en espera · ${u + f} desconocidos`, paused: (n) => `Vinted limita, reintento en ${n} s` },
+    de: { chip: "Bewertung", stars: "Mindestens Sterne", reviews: "Mindestanzahl Bewertungen", all: "Alle", none: "keine Bewertungen",
+      status: (c, w, u, f) => `${c} geprüft · ${w} wartend · ${u + f} unbekannt`, paused: (n) => `Vinted bremst, neuer Versuch in ${n} s` },
+    en: { chip: "Rating", stars: "Minimum stars", reviews: "Minimum number of reviews", all: "All", none: "no reviews",
+      status: (c, w, u, f) => `${c} checked · ${w} waiting · ${u + f} unknown`, paused: (n) => `Vinted is slowing us down, retrying in ${n}s` },
+  }[LANG] || { chip: "Rating", stars: "Minimum stars", reviews: "Minimum number of reviews", all: "All", none: "no reviews",
+      status: (c, w, u, f) => `${c} checked · ${w} waiting · ${u + f} unknown`, paused: (n) => `Vinted is slowing us down, retrying in ${n}s` };
     const fmt = (n) => String(n).replace(".", LANG === "en" ? "." : ",");
 
   let chipRoot = null;
@@ -497,6 +522,10 @@
     sliderWrap.appendChild(ticks);
     inner.appendChild(sliderWrap);
 
+    const status = el("div", "vrf-status");
+    status.style.cssText = "margin:14px 16px 0;padding-top:10px;border-top:1px solid rgb(234,236,236);font-size:12px;line-height:1.5;color:rgb(117,117,117)";
+    inner.appendChild(status);
+
     card.appendChild(inner);
     panel.appendChild(card);
     return panel;
@@ -514,6 +543,19 @@
     .vrf-stars:focus-visible { box-shadow: 0 0 0 2px ${TEAL}; border-radius: 4px; }
   `;
   (document.head || document.documentElement).appendChild(sliderStyle);
+
+  let statusTimer = null;
+  function renderStatus() {
+    clearTimeout(statusTimer);
+    const elStatus = panelEl && panelEl.querySelector(".vrf-status");
+    if (!elStatus) return;
+    let text = STR.status(stats.checked, stats.waiting, stats.unknown, stats.failed);
+    const wait = Math.ceil((pausedUntil - Date.now()) / 1000);
+    if (wait > 0 && stats.waiting > 0) text += "\n" + STR.paused(wait);
+    elStatus.style.whiteSpace = "pre-line";
+    elStatus.textContent = text;
+    if (wait > 0) statusTimer = setTimeout(renderStatus, 1000);
+  }
 
   function renderChip() {
     if (!chipRoot) return;
@@ -550,6 +592,7 @@
     if (document.activeElement !== slider) slider.value = String(nearestStep(settings.minReviews));
     paintStars();
     paintReviews();
+    renderStatus();
   }
 
   function ensureChip() {
