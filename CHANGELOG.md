@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.0
+- Added an extension icon (toolbar, add-ons manager).
+
 ## 1.6.0
 - Added Spanish to the on-page interface.
 - French text now says "aucune évaluation", matching Vinted's own wording.

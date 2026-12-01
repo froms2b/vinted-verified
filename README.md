@@ -38,3 +38,4 @@ If nothing gets filtered, check `about:addons` → the extension → **Permissio
 | `main.js` | Runs in the page: finds sellers, looks up ratings, filters listings, adds the Rating chip |
 | `bridge.js` | Passes settings between extension storage and `main.js` |
 | `popup.html`, `popup.js` | Toolbar popup with all settings |
+| `icons/` | Extension icon in 16, 32, 48, 96 and 128 px |
