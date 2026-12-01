@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Vinted Seller Filter",
+  "version": "1.6.0",
+  "description": "Hide or dim Vinted listings from sellers with a low rating or too few reviews.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vinted-seller-filter@local",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "*://*.vinted.be/*", "*://*.vinted.fr/*", "*://*.vinted.nl/*", "*://*.vinted.de/*",
+    "*://*.vinted.at/*", "*://*.vinted.lu/*", "*://*.vinted.es/*", "*://*.vinted.it/*",
+    "*://*.vinted.pt/*", "*://*.vinted.pl/*", "*://*.vinted.lt/*", "*://*.vinted.cz/*",
+    "*://*.vinted.sk/*", "*://*.vinted.hu/*", "*://*.vinted.ro/*", "*://*.vinted.hr/*",
+    "*://*.vinted.gr/*", "*://*.vinted.fi/*", "*://*.vinted.se/*", "*://*.vinted.dk/*",
+    "*://*.vinted.ie/*", "*://*.vinted.co.uk/*", "*://*.vinted.com/*"
+  ],
+  "action": {
+    "default_title": "Vinted Seller Filter",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.vinted.be/*", "*://*.vinted.fr/*", "*://*.vinted.nl/*", "*://*.vinted.de/*",
+        "*://*.vinted.at/*", "*://*.vinted.lu/*", "*://*.vinted.es/*", "*://*.vinted.it/*",
+        "*://*.vinted.pt/*", "*://*.vinted.pl/*", "*://*.vinted.lt/*", "*://*.vinted.cz/*",
+        "*://*.vinted.sk/*", "*://*.vinted.hu/*", "*://*.vinted.ro/*", "*://*.vinted.hr/*",
+        "*://*.vinted.gr/*", "*://*.vinted.fi/*", "*://*.vinted.se/*", "*://*.vinted.dk/*",
+        "*://*.vinted.ie/*", "*://*.vinted.co.uk/*", "*://*.vinted.com/*"
+      ],
+      "js": ["main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.vinted.be/*", "*://*.vinted.fr/*", "*://*.vinted.nl/*", "*://*.vinted.de/*",
+        "*://*.vinted.at/*", "*://*.vinted.lu/*", "*://*.vinted.es/*", "*://*.vinted.it/*",
+        "*://*.vinted.pt/*", "*://*.vinted.pl/*", "*://*.vinted.lt/*", "*://*.vinted.cz/*",
+        "*://*.vinted.sk/*", "*://*.vinted.hu/*", "*://*.vinted.ro/*", "*://*.vinted.hr/*",
+        "*://*.vinted.gr/*", "*://*.vinted.fi/*", "*://*.vinted.se/*", "*://*.vinted.dk/*",
+        "*://*.vinted.ie/*", "*://*.vinted.co.uk/*", "*://*.vinted.com/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

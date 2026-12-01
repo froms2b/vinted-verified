@@ -1,0 +1,40 @@
+# Vinted Verified
+
+A Firefox extension that hides (or greys out) Vinted listings from sellers with a low rating or too few reviews.
+
+## Features
+
+- **Rating filter in Vinted's own filter bar.** A "Rating" chip next to "Sort by" opens a menu with:
+  - five stars you click to set the minimum rating (click the left half of a star for half stars, click the same value again to clear)
+  - a slider for the minimum number of reviews, from 0 to 500+
+- **Rating badge on every listing**, e.g. `★ 4.8 (120)` or `no reviews`
+- **Hide or grey out** listings from sellers below your limits
+- **Fade listings until checked**, so you never look at a listing that's about to disappear
+- Works on search results, categories, the home feed and a listing's "more from this seller" / "similar items" sections
+- Works on every Vinted country site
+- Interface in Dutch, French, German, Spanish and English, following the language selected on Vinted
+
+## How it works
+
+- Seller IDs come from data Vinted already puts in the page or loads itself, so the extension never downloads extra listing pages.
+- Each seller's rating is looked up once through Vinted's own API (`/api/v2/users/{id}`) and cached for 48 hours.
+- Lookups are paced adaptively: they speed up while Vinted answers normally and back off for at least 30 seconds when Vinted returns 429 or 403. Sellers whose listings are on screen are looked up first.
+
+## Install
+
+Requires Firefox 128 or later.
+
+**Temporary (for testing):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select `manifest.json`. Firefox removes it again when it restarts.
+
+**Permanent:** zip the files and submit them as an **unlisted** add-on on [addons.mozilla.org](https://addons.mozilla.org/developers/). It's signed automatically for your own use, and you get back an `.xpi` to install.
+
+If nothing gets filtered, check `about:addons` → the extension → **Permissions** and make sure the Vinted sites are allowed.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Extension manifest (Manifest V3) |
+| `main.js` | Runs in the page: finds sellers, looks up ratings, filters listings, adds the Rating chip |
+| `bridge.js` | Passes settings between extension storage and `main.js` |
+| `popup.html`, `popup.js` | Toolbar popup with all settings |

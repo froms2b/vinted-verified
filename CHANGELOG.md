@@ -1,0 +1,33 @@
+# Changelog
+
+## 1.6.0
+- Added Spanish to the on-page interface.
+- French text now says "aucune évaluation", matching Vinted's own wording.
+
+## 1.5.0
+- The Rating menu now has five clickable stars (half stars supported; hover preview; click the same value again to clear; arrow keys work) instead of a list of options.
+- Minimum number of reviews is set with a slider from 0 to 500+, with finer steps at the low end.
+
+## 1.4.0
+- Added a "Rating" chip to Vinted's own filter bar, styled like Vinted's other filters, that turns teal and shows the active limits.
+- On-page text follows the language selected on Vinted (Dutch, French, German, English).
+- The menu opens towards the left when the chip is near the right edge of the window.
+
+## 1.3.0
+- Adaptive request pacing: speeds up while Vinted answers normally, backs off for 30 seconds (or Vinted's Retry-After) on 429 or 403, and remembers the speed that worked.
+- Sellers whose listings are on screen are looked up first.
+- New option "Fade listings until checked".
+
+## 1.2.0
+- Works after changing pages or filters: listings loaded from `api.vinted.be/svc-*` and `api.edge.vinted.be` are now read too.
+- Works on listing pages ("more from this seller", "similar items").
+- Handles promoted closets, where the seller is given once for the whole row.
+- Listing boxes are found despite Vinted's hashed class-name prefixes.
+
+## 1.1.0
+- Fixed: sellers with zero reviews weren't filtered, because the seller ID was never found.
+- Fixed: rate limiting. Seller IDs are now read from data embedded in the search page instead of downloading every listing's page.
+- Ratings are cached for 48 hours; lookups only happen for listings near the screen.
+
+## 1.0.0
+- First version: hides or dims listings from sellers below a minimum star rating or review count, with a rating badge on each listing and a toolbar popup for settings.
