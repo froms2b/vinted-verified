@@ -32,8 +32,14 @@ jobs:
             exit 1
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists, nothing to do."
+            echo "Release $tag already exists, nothing to publish."
             echo "skip=true" >> "$GITHUB_OUTPUT"
+            # Older releases also carried copies without a version number; remove those.
+            for name in vinted-verified.zip vinted-verified-firefox.zip vinted-verified-chrome.zip; do
+              if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$name"; then
+                gh release delete-asset "$tag" "$name" --yes
+              fi
+            done
           fi
 
       - name: Build zips
@@ -53,9 +59,6 @@ jobs:
           jq 'del(.browser_specific_settings) + {minimum_chrome_version: "111"}' manifest.json > dist/chrome/manifest.json
           (cd dist/chrome && zip -r "../../vinted-verified-chrome-$v.zip" .)
 
-          # Same files under fixed names, so releases/latest/download/... links always work.
-          cp "vinted-verified-firefox-$v.zip" vinted-verified-firefox.zip
-          cp "vinted-verified-chrome-$v.zip" vinted-verified-chrome.zip
 
       - name: Release notes from CHANGELOG.md
         if: steps.version.outputs.skip != 'true'
@@ -71,8 +74,6 @@ jobs:
           **Firefox:** download **vinted-verified-firefox-VERSION.zip**, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
 
           **Chrome:** download **vinted-verified-chrome-VERSION.zip** and unzip it. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the unzipped folder.
-
-          The files without a version number are the same zips.
           EOF
           sed -i "s/VERSION/${{ steps.version.outputs.version }}/g" notes.md
 
@@ -84,7 +85,6 @@ jobs:
           v="${{ steps.version.outputs.version }}"
           gh release create "${{ steps.version.outputs.tag }}" \
             "vinted-verified-firefox-$v.zip" "vinted-verified-chrome-$v.zip" \
-            vinted-verified-firefox.zip vinted-verified-chrome.zip \
             --target "$GITHUB_SHA" \
             --title "Vinted Verified ${{ steps.version.outputs.tag }}" \
             --notes-file notes.md \

@@ -22,9 +22,7 @@ A Firefox and Chrome extension that hides (or greys out) Vinted listings from se
 
 ## Install
 
-**Download the latest version:** [⬇ Firefox](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified-firefox.zip) · [⬇ Chrome](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified-chrome.zip)
-
-These links always point to the newest release. Each release also has the same zips with the version number in the name.
+**[⬇ Download the latest release](https://github.com/froms2b/vinted-verified/releases/latest)** and pick the zip for your browser: `vinted-verified-firefox-<version>.zip` or `vinted-verified-chrome-<version>.zip`.
 
 ### Firefox (128 or later)
 
