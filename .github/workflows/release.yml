@@ -32,16 +32,32 @@ jobs:
             exit 1
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists, nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "vinted-verified-$version.zip"; then
+              echo "Release $tag already exists, nothing to do."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Release $tag exists but has no versioned zip yet; adding it."
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Build zip
         if: steps.version.outputs.skip != 'true'
-        run: zip -r vinted-verified.zip manifest.json main.js bridge.js popup.html popup.js icons
+        run: |
+          zip -r "vinted-verified-${{ steps.version.outputs.version }}.zip" manifest.json main.js bridge.js popup.html popup.js icons
+          # Same file under a fixed name, so releases/latest/download/vinted-verified.zip always works.
+          cp "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip
+
+      - name: Add versioned zip to existing release
+        if: steps.version.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.version.outputs.tag }}" \
+            "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip --clobber
 
       - name: Release notes from CHANGELOG.md
-        if: steps.version.outputs.skip != 'true'
+        if: steps.version.outputs.skip != 'true' && steps.version.outputs.exists != 'true'
         run: |
           awk -v v="${{ steps.version.outputs.version }}" '
             $0 == "## " v { found = 1; next }
@@ -51,15 +67,17 @@ jobs:
           cat >> notes.md <<'EOF'
 
           ### Install
-          Download **vinted-verified.zip** below, then in Firefox open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
+          Download **vinted-verified-VERSION.zip** below (`vinted-verified.zip` is the same file), then in Firefox open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
           EOF
+          sed -i "s/VERSION/${{ steps.version.outputs.version }}/" notes.md
 
       - name: Publish release
-        if: steps.version.outputs.skip != 'true'
+        if: steps.version.outputs.skip != 'true' && steps.version.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" vinted-verified.zip \
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip \
             --target "$GITHUB_SHA" \
             --title "Vinted Verified ${{ steps.version.outputs.tag }}" \
             --notes-file notes.md \
