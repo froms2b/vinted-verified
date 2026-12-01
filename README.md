@@ -1,6 +1,6 @@
 # Vinted Verified
 
-A Firefox extension that hides (or greys out) Vinted listings from sellers with a low rating or too few reviews.
+A Firefox and Chrome extension that hides (or greys out) Vinted listings from sellers with a low rating or too few reviews.
 
 ## Features
 
@@ -22,15 +22,23 @@ A Firefox extension that hides (or greys out) Vinted listings from sellers with 
 
 ## Install
 
-Requires Firefox 128 or later.
+**Download the latest version:** [⬇ Firefox](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified-firefox.zip) · [⬇ Chrome](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified-chrome.zip)
 
-**[⬇ Download the latest version](https://github.com/froms2b/vinted-verified/releases/latest/download/vinted-verified.zip)** (always points to the newest release).
+These links always point to the newest release. Each release also has the same zips with the version number in the name.
+
+### Firefox (128 or later)
 
 **Temporary (for testing):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the downloaded zip (or `manifest.json` from a clone of this repo). Firefox removes it again when it restarts.
 
-**Permanent:** zip the files and submit them as an **unlisted** add-on on [addons.mozilla.org](https://addons.mozilla.org/developers/). It's signed automatically for your own use, and you get back an `.xpi` to install.
+**Permanent:** submit the zip as an **unlisted** add-on on [addons.mozilla.org](https://addons.mozilla.org/developers/). It's signed automatically for your own use, and you get back an `.xpi` to install.
 
 If nothing gets filtered, check `about:addons` → the extension → **Permissions** and make sure the Vinted sites are allowed.
+
+### Chrome (111 or later) and other Chromium browsers
+
+Unzip the download, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the unzipped folder. It stays installed across restarts.
+
+You can also load a clone of this repo directly; Chrome then warns about the Firefox-only `browser_specific_settings` key, which is harmless. The release zip leaves that key out.
 
 ## Files
 
@@ -41,11 +49,11 @@ If nothing gets filtered, check `about:addons` → the extension → **Permissio
 | `bridge.js` | Passes settings between extension storage and `main.js` |
 | `popup.html`, `popup.js` | Toolbar popup with all settings |
 | `icons/` | Extension icon in 16, 32, 48, 96 and 128 px |
-| `.github/workflows/release.yml` | Builds the zip and publishes a GitHub release for each new version |
+| `.github/workflows/release.yml` | Builds the Firefox and Chrome zips and publishes a GitHub release for each new version |
 
 ## Releasing a new version
 
 1. Bump `version` in `manifest.json` and add a section for it to `CHANGELOG.md`.
 2. Commit and push to `main`.
 
-If that version has no release yet, the release workflow creates the `v1.8.0` tag, builds `vinted-verified.zip`, and publishes it with that version's changelog as release notes. Pushing a `v*` tag yourself works too, as long as it matches the manifest version.
+If that version has no release yet, the release workflow creates the `v1.8.0` tag, builds the Firefox and Chrome zips, and publishes it with that version's changelog as release notes. Pushing a `v*` tag yourself works too, as long as it matches the manifest version.

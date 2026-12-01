@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes vinted-verified.zip as a GitHub release for the version in manifest.json.
+# Publishes Firefox and Chrome zips as a GitHub release for the version in manifest.json.
 # Runs when that version has no release yet, after a push to main, or when a v* tag is pushed.
 # It can also be started by hand from the Actions tab.
 on:
@@ -32,32 +32,33 @@ jobs:
             exit 1
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "vinted-verified-$version.zip"; then
-              echo "Release $tag already exists, nothing to do."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "Release $tag exists but has no versioned zip yet; adding it."
-              echo "exists=true" >> "$GITHUB_OUTPUT"
-            fi
+            echo "Release $tag already exists, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build zip
+      - name: Build zips
         if: steps.version.outputs.skip != 'true'
         run: |
-          zip -r "vinted-verified-${{ steps.version.outputs.version }}.zip" manifest.json main.js bridge.js popup.html popup.js icons
-          # Same file under a fixed name, so releases/latest/download/vinted-verified.zip always works.
-          cp "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip
+          v="${{ steps.version.outputs.version }}"
+          files="main.js bridge.js popup.html popup.js icons"
 
-      - name: Add versioned zip to existing release
-        if: steps.version.outputs.exists == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "${{ steps.version.outputs.tag }}" \
-            "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip --clobber
+          # Firefox: the manifest as it is.
+          mkdir -p dist/firefox
+          cp -r $files manifest.json dist/firefox/
+          (cd dist/firefox && zip -r "../../vinted-verified-firefox-$v.zip" .)
+
+          # Chrome: drop the Firefox-only settings block, require a Chrome that supports MAIN-world scripts.
+          mkdir -p dist/chrome
+          cp -r $files dist/chrome/
+          jq 'del(.browser_specific_settings) + {minimum_chrome_version: "111"}' manifest.json > dist/chrome/manifest.json
+          (cd dist/chrome && zip -r "../../vinted-verified-chrome-$v.zip" .)
+
+          # Same files under fixed names, so releases/latest/download/... links always work.
+          cp "vinted-verified-firefox-$v.zip" vinted-verified-firefox.zip
+          cp "vinted-verified-chrome-$v.zip" vinted-verified-chrome.zip
 
       - name: Release notes from CHANGELOG.md
-        if: steps.version.outputs.skip != 'true' && steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.skip != 'true'
         run: |
           awk -v v="${{ steps.version.outputs.version }}" '
             $0 == "## " v { found = 1; next }
@@ -67,17 +68,23 @@ jobs:
           cat >> notes.md <<'EOF'
 
           ### Install
-          Download **vinted-verified-VERSION.zip** below (`vinted-verified.zip` is the same file), then in Firefox open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
+          **Firefox:** download **vinted-verified-firefox-VERSION.zip**, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select the zip. Temporary add-ons are removed when Firefox restarts.
+
+          **Chrome:** download **vinted-verified-chrome-VERSION.zip** and unzip it. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the unzipped folder.
+
+          The files without a version number are the same zips.
           EOF
-          sed -i "s/VERSION/${{ steps.version.outputs.version }}/" notes.md
+          sed -i "s/VERSION/${{ steps.version.outputs.version }}/g" notes.md
 
       - name: Publish release
-        if: steps.version.outputs.skip != 'true' && steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          v="${{ steps.version.outputs.version }}"
           gh release create "${{ steps.version.outputs.tag }}" \
-            "vinted-verified-${{ steps.version.outputs.version }}.zip" vinted-verified.zip \
+            "vinted-verified-firefox-$v.zip" "vinted-verified-chrome-$v.zip" \
+            vinted-verified-firefox.zip vinted-verified-chrome.zip \
             --target "$GITHUB_SHA" \
             --title "Vinted Verified ${{ steps.version.outputs.tag }}" \
             --notes-file notes.md \

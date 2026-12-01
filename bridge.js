@@ -1,3 +1,6 @@
+// Firefox exposes the extension API as `browser`, Chrome as `chrome`.
+const ext = globalThis.browser ?? globalThis.chrome;
+
 // Runs in the extension's isolated world: passes settings from extension storage to main.js.
 const DEFAULTS = {
   enabled: true,
@@ -9,7 +12,7 @@ const DEFAULTS = {
 };
 
 function sendSettings() {
-  browser.storage.local.get(DEFAULTS).then((settings) => {
+  ext.storage.local.get(DEFAULTS).then((settings) => {
     window.postMessage({ __vrf: "settings", settings }, location.origin);
   });
 }
@@ -21,11 +24,11 @@ window.addEventListener("message", (e) => {
     const patch = {};
     if (typeof e.data.patch.minStars === "number") patch.minStars = e.data.patch.minStars;
     if (typeof e.data.patch.minReviews === "number") patch.minReviews = e.data.patch.minReviews;
-    browser.storage.local.set(patch);
+    ext.storage.local.set(patch);
   }
 });
 
-browser.storage.onChanged.addListener((_changes, area) => {
+ext.storage.onChanged.addListener((_changes, area) => {
   if (area === "local") sendSettings();
 });
 

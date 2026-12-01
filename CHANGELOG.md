@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- Chrome support: the same code now runs in Chrome 111+ and other Chromium browsers.
+- Releases include a Firefox zip and a Chrome zip, each with the version number in the file name, plus copies under fixed names for the latest-download links.
+
 ## 1.8.0
 - Fixed: listings could stay faded forever when their seller couldn't be found or the lookup failed. Only listings whose check is actually on its way are faded now.
 - Fixed: a seller lookup that failed (e.g. a deleted account) was retried on every scan, which could trigger Vinted's rate limit. Failed lookups now wait 10 minutes.
